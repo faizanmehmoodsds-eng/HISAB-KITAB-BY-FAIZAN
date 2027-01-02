@@ -13,6 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -363,7 +364,7 @@
             <button id="exportCsvBtn" class="btn btn-primary" type="button" style="grid-column:1 / -1" data-i18n="exportCsv">📊 Backup Full Sheet (Excel / CSV)</button>
             <label class="btn btn-gold file-label" style="grid-column:1 / -1">
               <span data-i18n="importCsv">📥 Import Excel / CSV Sheet</span>
-              <input id="importCsvInput" type="file" accept=".csv,text/csv,text/plain,*/*" hidden />
+              <input id="importCsvInput" type="file" accept=".xlsx,.xls,.csv,text/csv,text/plain,*/*" hidden />
             </label>
             <button id="downloadSampleCsvBtn" class="btn btn-outline" type="button" style="grid-column:1 / -1" data-i18n="sampleCsv">📄 Sample Format</button>
             <button id="backupDriveBtn" class="hidden" type="button"></button>

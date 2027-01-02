@@ -1705,18 +1705,22 @@
     document.getElementById('importCsvInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (/\.xlsx?$/i.test(file.name)) {
-        showToast('Please save/download Excel as .CSV first, then import!');
-        e.target.value = '';
-        return;
-      }
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const text = String(reader.result || '').replace(/^\uFEFF/, '');
-          if (text.startsWith('PK\u0003\u0004')) {
-            showToast('Excel .xlsx detected — please export as .CSV first!');
-            return;
+          const bytes = new Uint8Array(reader.result);
+          const isZipExcel = (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4B) || /\.xlsx?$/i.test(file.name);
+          let text = '';
+          if (isZipExcel) {
+            if (typeof XLSX === 'undefined') {
+              showToast('Excel (.xlsx) reader needs internet — or upload .CSV file!');
+              return;
+            }
+            const wb = XLSX.read(bytes, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            text = XLSX.utils.sheet_to_csv(ws);
+          } else {
+            text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
           }
           const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
           if (lines.length < 2) {
@@ -2184,11 +2188,12 @@
           saveState();
           renderAll();
           showToast(`${totalCount} ${t('csvImportedToast')}`);
-        } catch {
-          showToast(t('invalidBackup'));
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('Import error: ' + (err?.message || t('invalidBackup')));
         }
       };
-      reader.readAsText(file);
+      reader.readAsArrayBuffer(file);
       e.target.value = '';
     });
 
@@ -2302,8 +2307,9 @@
           saveState();
           renderAll();
           showToast(t('restoredToast'));
-        } catch {
-          showToast(t('invalidBackup'));
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('Import error: ' + (err?.message || t('invalidBackup')));
         }
       };
       reader.readAsText(file);
