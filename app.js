@@ -56,6 +56,7 @@
     en: {
       appTitle: 'Hisab Kitab',
       appSubtitle: 'by Faizan · PKR & AED',
+      cloudSyncTitle: 'Cloud Account & Sync',
       install: 'Install',
       remainingBalance: 'Remaining Balance',
       combinedApprox: 'Combined Total',
@@ -177,6 +178,7 @@
     ur: {
       appTitle: 'حساب کتاب',
       appSubtitle: 'by Faizan · PKR اور AED',
+      cloudSyncTitle: 'کلاؤڈ اکاؤنٹ اور سنک',
       install: 'انسٹال',
       remainingBalance: 'باقی رقم (بچت)',
       combinedApprox: 'مجموعی مالیت',
@@ -1751,16 +1753,17 @@
 
           const importedTx = [];
           const importedUd = [];
+          const importedAcc = [];
           const importedKhMap = {};
           const defaultCur = state.settings.currency || 'AED';
 
-          const addKhataEntry = (kName, icon, type, amount, date, note, remarks = '') => {
+          const addKhataEntry = (kName, icon, type, amount, date, note, remarks = '', kCur = defaultCur) => {
             if (!importedKhMap[kName]) {
               importedKhMap[kName] = {
                 id: 'kh_' + Date.now() + '_' + Object.keys(importedKhMap).length,
                 name: kName,
                 icon,
-                currency: defaultCur,
+                currency: kCur,
                 entries: []
               };
             }
@@ -1773,6 +1776,158 @@
               remarks
             });
           };
+
+          // 0) AUTO-DETECT FAIZAN'S 3-TABLE SIDE-BY-SIDE GOOGLE SHEET CSV (UAE AED + PAKISTAN PKR + CAR)
+          const firstRowJoined = (lines[0] || '').toUpperCase();
+          const hasMultiSideBySide =
+            (firstRowJoined.includes('PAYMENT') && firstRowJoined.includes('PAKISTAN')) ||
+            (lines.slice(0, 5).some((ln) => (ln.match(/\bname\s*,\s*date\s*,\s*payment/gi) || []).length >= 2));
+
+          if (hasMultiSideBySide) {
+            // Find the row with repeated "Name,Date,Payment,Remarks" headers
+            let hdrRowIdx = -1;
+            let hdrCols = [];
+            for (let r = 0; r < Math.min(8, lines.length); r++) {
+              const c = parseCsvLine(lines[r]).map((x) => x.trim().toLowerCase());
+              if (c.filter((x) => x === 'name').length >= 2) {
+                hdrRowIdx = r;
+                hdrCols = c;
+                break;
+              }
+            }
+            // Locate start column of each 4-column block (Name, Date, Payment, Remarks)
+            const blocks = [];
+            const titleCols = parseCsvLine(lines[0] || '');
+            if (hdrRowIdx >= 0) {
+              for (let c = 0; c < hdrCols.length; c++) {
+                if (hdrCols[c] === 'name' && (hdrCols[c + 1] || '').includes('date')) {
+                  // Look for title near column c in row 0
+                  let title = '';
+                  for (let k = Math.max(0, c - 1); k <= Math.min(titleCols.length - 1, c + 2); k++) {
+                    if (titleCols[k] && titleCols[k].trim()) { title = titleCols[k].trim(); break; }
+                  }
+                  blocks.push({ startCol: c, title });
+                }
+              }
+            }
+
+            if (blocks.length >= 2) {
+              blocks.forEach((blk) => {
+                const tUp = blk.title.toUpperCase();
+                const isPak = tUp.includes('PAKISTAN') || tUp.includes('PKR');
+                const isCar = tUp.startsWith('CAR ');
+                const cur = isPak ? 'PKR' : 'AED';
+                let subBlock = isCar ? 'car_exp' : 'main';
+                const carName = isCar ? blk.title : 'CAR S91363';
+
+                for (let i = hdrRowIdx + 1; i < lines.length; i++) {
+                  const row = parseCsvLine(lines[i]);
+                  const c0 = (row[blk.startCol] || '').trim();
+                  const c1 = (row[blk.startCol + 1] || '').trim();
+                  const c2 = (row[blk.startCol + 2] || '').trim();
+                  const c3 = (row[blk.startCol + 3] || '').trim();
+                  if (!c0 && !c1 && !c2 && !c3) continue;
+
+                  const up0 = c0.toUpperCase();
+                  if (/^(NAME|MONTH)$/i.test(c0) && /DATE/i.test(c1)) continue;
+                  if (up0.includes('PAYMENT WITH ME PAK')) { subBlock = 'pak_accounts'; continue; }
+                  if (up0.includes('PAYMENT WITH ME')) { subBlock = 'with_me'; continue; }
+                  if (up0.includes('PENDING')) { subBlock = 'pending'; continue; }
+                  if (up0.includes('CAR RENT') && !c1 && !c2) { subBlock = 'car_rent'; continue; }
+                  if (/^TOTAL$/i.test(c0) || /^TOTAL$/i.test(c1) || up0.startsWith('BALANCE ')) continue;
+                  if (!c0) continue;
+
+                  const val = parseMoneyVal(c2);
+                  const dt = parseSmartDate(c1);
+
+                  if (isCar) {
+                    if (val === 0) continue;
+                    addKhataEntry(carName, '🚗', subBlock === 'car_rent' ? 'in' : 'out', Math.abs(val), dt, c0, c3, 'AED');
+                    continue;
+                  }
+
+                  if (isPak) {
+                    const isAccRow = subBlock === 'pak_accounts' || /\b(ubl|hbl|wallet|home)\b/i.test(`${c0} ${c3}`);
+                    if (isAccRow) {
+                      importedAcc.push({
+                        id: 'acc_csv_' + Date.now() + '_' + importedAcc.length,
+                        name: c3 ? `${c0} (${c3.replace(/\(pkr\)/i, '').trim()})` : c0,
+                        currency: 'PKR',
+                        balance: val,
+                        date: dt,
+                        remarks: c3 || 'Pakistan Account'
+                      });
+                      continue;
+                    }
+                    if (val === 0) continue;
+                    importedUd.push({
+                      id: 'ud_csv_' + Date.now() + '_' + importedUd.length,
+                      type: val >= 0 ? 'receivable' : 'payable',
+                      currency: 'PKR',
+                      person: c0,
+                      amount: Math.abs(val),
+                      settledAmount: 0,
+                      date: dt,
+                      dueDate: '',
+                      remindDays: 3,
+                      note: c3,
+                      createdAt: new Date().toISOString()
+                    });
+                    continue;
+                  }
+
+                  // UAE (AED) Block
+                  const isUaeAcc = /^(ei account|nbd account|wallet|home|faizan ubl|sobia ubl)$/i.test(c0);
+                  if (isUaeAcc) {
+                    if (val === 0 && /ubl/i.test(c0)) continue;
+                    if (val === 0 && importedAcc.some((a) => a.name.toLowerCase() === c0.toLowerCase())) continue;
+                    importedAcc.push({
+                      id: 'acc_csv_' + Date.now() + '_' + importedAcc.length,
+                      name: c0,
+                      currency: 'AED',
+                      balance: val,
+                      date: dt,
+                      remarks: c3
+                    });
+                    continue;
+                  }
+
+                  if (val === 0) continue;
+                  importedUd.push({
+                    id: 'ud_csv_' + Date.now() + '_' + importedUd.length,
+                    type: val >= 0 ? 'receivable' : 'payable',
+                    currency: 'AED',
+                    person: c0,
+                    amount: Math.abs(val),
+                    settledAmount: 0,
+                    date: dt,
+                    dueDate: '',
+                    remindDays: 3,
+                    note: c3,
+                    createdAt: new Date().toISOString()
+                  });
+                }
+              });
+
+              const importedKhatas = Object.values(importedKhMap);
+              const khCount = importedKhatas.reduce((s, k) => s + k.entries.length, 0);
+              const totalCount = importedAcc.length + importedUd.length + khCount;
+              if (totalCount > 0) {
+                const ok = confirm(
+                  `Excel Sheet read ho gayi! Found ${totalCount} entries:\n• ${importedAcc.length} Accounts (UAE + Pakistan)\n• ${importedUd.length} Udhaar / Credit Cards (AED + PKR)\n• ${khCount} Car Khata entries\n\nSab import kar dein?`
+                );
+                if (!ok) return;
+                if (importedAcc.length > 0) state.accounts = importedAcc;
+                state.udhaars.push(...importedUd);
+                state.khatas.push(...importedKhatas);
+                logAudit('Imported Excel Sheet', `${totalCount} entries from ${file.name}`);
+                saveState();
+                renderAll();
+                showToast(`✅ ${totalCount} entries imported from Excel sheet!`);
+                return;
+              }
+            }
+          }
 
           // Detect multi-section ledger sheet (e.g. TOTAL MY PAYMENT / CAR S91363 / CAR RENT / Pending Payment)
           let currentBlock = 'main';
@@ -1816,20 +1971,36 @@
             const rawCat = colCat >= 0 ? (cols[colCat] || '').trim() : '';
 
             // 1. Our own Full-Sheet CSV format (Section column present)
+            if (sec === 'ACCOUNT') {
+              importedAcc.push({
+                id: 'acc_' + Date.now() + '_' + i,
+                name: personOrItem || 'Account',
+                currency,
+                balance: parseMoneyVal(colAmount >= 0 ? cols[colAmount] : '0'),
+                date,
+                remarks: note
+              });
+              continue;
+            }
+
             if (sec === 'UDHAAR') {
               const amt = Math.abs(parseMoneyVal(colAmount >= 0 ? cols[colAmount] : '0'));
               if (amt <= 0) continue;
               const rawT = colType >= 0 ? (cols[colType] || '').toLowerCase() : '';
               const uType = rawT.includes('dena') || rawT.includes('pay') ? 'payable' : 'receivable';
+              const dueMatch = note.match(/Due:\s*(\d{4}-\d{2}-\d{2})/i);
+              const cleanNote = note.replace(/\|?\s*Due:\s*\d{4}-\d{2}-\d{2}/i, '').replace(/^Total:[^|]+\|?\s*/i, '').trim();
               importedUd.push({
                 id: 'ud_' + Date.now() + '_' + i,
                 type: uType,
                 currency,
-                person: personOrItem || note || 'Unknown',
+                person: personOrItem || cleanNote || 'Unknown',
                 amount: amt,
                 settledAmount: 0,
                 date,
-                note,
+                dueDate: dueMatch ? dueMatch[1] : '',
+                remindDays: 3,
+                note: cleanNote,
                 createdAt: new Date().toISOString()
               });
               continue;
@@ -1992,7 +2163,7 @@
           }
 
           const importedKhatas = Object.values(importedKhMap);
-          const totalCount = importedTx.length + importedUd.length + importedKhatas.reduce((s, k) => s + k.entries.length, 0);
+          const totalCount = importedAcc.length + importedTx.length + importedUd.length + importedKhatas.reduce((s, k) => s + k.entries.length, 0);
           if (totalCount === 0) {
             showToast(t('csvNoRows'));
             return;
@@ -2000,11 +2171,12 @@
 
           const ok = confirm(
             state.settings.lang === 'ur'
-              ? `شیٹ سے ${totalCount} اندراجات ملے ہیں (${importedTx.length} لیجر، ${importedUd.length} ادھار، ${importedKhatas.length} کھاتے)۔ کیا سب شامل کر دیں؟`
-              : `Found ${totalCount} entries (${importedTx.length} ledger, ${importedUd.length} udhaar, ${importedKhatas.length} khatas). Import all?`
+              ? `شیٹ سے ${totalCount} اندراجات ملے ہیں (${importedAcc.length} اکاؤنٹس، ${importedTx.length} لیجر، ${importedUd.length} ادھار، ${importedKhatas.length} کھاتے)۔ کیا سب شامل کر دیں؟`
+              : `Found ${totalCount} entries (${importedAcc.length} accounts, ${importedTx.length} ledger, ${importedUd.length} udhaar, ${importedKhatas.length} khatas). Import all?`
           );
           if (!ok) return;
 
+          if (importedAcc.length > 0) state.accounts = importedAcc;
           state.transactions.push(...importedTx);
           state.udhaars.push(...importedUd);
           state.khatas.push(...importedKhatas);
@@ -2024,6 +2196,19 @@
       const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
       const lines = ['Section,Date,Type / Status,Category / Khata,Person / Item,Currency,Amount,Remarks / Note'];
 
+      (state.accounts || []).forEach((a) => {
+        lines.push([
+          'ACCOUNT',
+          a.date || todayISO(),
+          'Balance',
+          normCur(a.currency) === 'PKR' ? 'Pakistan' : 'UAE',
+          q(a.name),
+          normCur(a.currency),
+          Number(a.balance) || 0,
+          q(a.remarks || '')
+        ].join(','));
+      });
+
       state.transactions.forEach((tx) => {
         lines.push([
           'LEDGER',
@@ -2039,6 +2224,7 @@
 
       state.udhaars.forEach((u) => {
         const rem = Math.max(0, (Number(u.amount) || 0) - (Number(u.settledAmount) || 0));
+        const duePart = u.dueDate ? ` | Due: ${u.dueDate}` : '';
         lines.push([
           'UDHAAR',
           u.date,
@@ -2047,7 +2233,7 @@
           q(u.person),
           normCur(u.currency),
           rem,
-          q(`Total: ${u.amount}, Settled: ${u.settledAmount || 0}${u.note ? ' | ' + u.note : ''}`)
+          q(`Total: ${u.amount}, Settled: ${u.settledAmount || 0}${u.note ? ' | ' + u.note : ''}${duePart}`)
         ].join(','));
       });
 
@@ -2108,6 +2294,9 @@
           state = {
             transactions: parsed.transactions.map((x) => ({ ...x, currency: normCur(x.currency) })),
             udhaars: parsed.udhaars.map((x) => ({ ...x, currency: normCur(x.currency) })),
+            khatas: Array.isArray(parsed.khatas) ? parsed.khatas : (state.khatas || []),
+            accounts: Array.isArray(parsed.accounts) ? parsed.accounts.map((a) => ({ ...a, currency: normCur(a.currency) })) : (state.accounts || DEFAULT_ACCOUNTS.map((a) => ({ ...a }))),
+            auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : (state.auditLog || []),
             settings: { ...state.settings, ...(parsed.settings || {}) }
           };
           saveState();

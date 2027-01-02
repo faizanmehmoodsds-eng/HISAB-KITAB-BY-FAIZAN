@@ -358,22 +358,19 @@
         </div>
 
         <div class="card">
-          <h2 data-i18n="exportDriveTitle">Excel / Google Sheet Backup</h2>
+          <h2 data-i18n="exportDriveTitle">Excel / CSV Sheet Backup &amp; Import</h2>
           <div class="setting-buttons" style="margin-top:0">
-            <button id="exportCsvBtn" class="btn btn-primary" type="button" style="grid-column:1 / -1" data-i18n="exportCsv">📊 Backup Full Sheet (Excel / Drive)</button>
-            <label class="btn btn-gold file-label">
-              <span data-i18n="importCsv">📥 Import Sheet (CSV)</span>
+            <button id="exportCsvBtn" class="btn btn-primary" type="button" style="grid-column:1 / -1" data-i18n="exportCsv">📊 Backup Full Sheet (Excel / CSV)</button>
+            <label class="btn btn-gold file-label" style="grid-column:1 / -1">
+              <span data-i18n="importCsv">📥 Import Excel / CSV Sheet</span>
               <input id="importCsvInput" type="file" accept=".csv,text/csv,text/plain,*/*" hidden />
             </label>
-            <button id="downloadSampleCsvBtn" class="btn btn-outline" type="button" data-i18n="sampleCsv">📄 Sample Format</button>
-            <button id="backupDriveBtn" class="btn btn-outline" type="button" data-i18n="backupDrive">☁️ JSON Backup</button>
-            <label class="btn btn-outline file-label">
-              <span data-i18n="restoreJson">♻️ Restore JSON</span>
-              <input id="restoreJsonInput" type="file" accept="application/json,*/*" hidden />
-            </label>
+            <button id="downloadSampleCsvBtn" class="btn btn-outline" type="button" style="grid-column:1 / -1" data-i18n="sampleCsv">📄 Sample Format</button>
+            <button id="backupDriveBtn" class="hidden" type="button"></button>
+            <input id="restoreJsonInput" type="file" hidden />
           </div>
           <p class="muted-text" style="margin-top:10px;margin-bottom:0;font-size:11px">
-            <strong>Tip:</strong> Full Sheet CSV opens directly in Excel &amp; Google Sheets, and can be re-imported anytime!
+            <strong>Tip:</strong> Supports BOTH your Google Sheet CSV (UAE + Pakistan + Car) AND Hisab Kitab Full Sheet CSV!
           </p>
         </div>
 
