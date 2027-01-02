@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hisab Kitab" />
+  <title>Hisab Kitab — Personal Ledger</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+  <div class="app-shell">
+    <!-- Luxury Glass Top App Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="logo-wrap">
+          <svg class="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-label="Hisab Kitab Logo">
+            <defs>
+              <linearGradient id="hkBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#063d34"/>
+                <stop offset="100%" stop-color="#041916"/>
+              </linearGradient>
+              <linearGradient id="hkGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fde68a"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="116" fill="url(#hkBg)"/>
+            <rect x="132" y="106" width="248" height="300" rx="28" fill="#ffffff" opacity="0.95"/>
+            <rect x="132" y="106" width="44" height="300" rx="14" fill="#0f766e" opacity="0.25"/>
+            <rect x="196" y="162" width="146" height="24" rx="12" fill="#059669"/>
+            <rect x="196" y="212" width="114" height="18" rx="9" fill="#10b981" opacity="0.65"/>
+            <rect x="196" y="250" width="130" height="18" rx="9" fill="#10b981" opacity="0.4"/>
+            <circle cx="344" cy="346" r="64" fill="url(#hkGold)"/>
+            <path d="M316 346h56M344 318v56" stroke="#061814" stroke-width="16" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1 id="appTitle">Hisab Kitab</h1>
+            <span class="pro-badge">PRO</span>
+          </div>
+          <p id="appSubtitle" class="brand-sub">by Faizan · PKR & AED</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="bellBtn" class="icon-btn bell-btn" type="button" title="Payment Reminders" aria-label="Reminders">
+          <span>🔔</span>
+          <span id="bellBadge" class="bell-badge hidden">0</span>
+        </button>
+        <button id="installBtn" class="icon-pill hidden" type="button" title="Install App">
+          <span>⬇</span>
+          <span data-i18n="install">Install</span>
+        </button>
+        <button id="accountBtn" class="icon-btn" type="button" title="Cloud Sync & Login" aria-label="Account">
+          <span>👤</span>
+          <span id="syncDot" class="sync-dot"></span>
+        </button>
+        <button id="langToggle" class="icon-pill" type="button" aria-label="Switch Language">اردو</button>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle Theme">☀️</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content" id="mainContent">
+      <!-- HOME TAB -->
+      <section id="tab-home" class="tab-panel active">
+        <!-- Balance Hero Card -->
+        <div class="hero-card">
+          <div class="hero-glow-line"></div>
+          <div class="hero-top">
+            <span class="hero-label" data-i18n="remainingBalance">Remaining Balance</span>
+            <div class="currency-view-pills" id="currencyViewPills">
+              <button type="button" class="cv-pill active" data-cv="ALL">PKR+AED</button>
+              <button type="button" class="cv-pill" data-cv="PKR">PKR</button>
+              <button type="button" class="cv-pill" data-cv="AED">AED</button>
+            </div>
+          </div>
+          <div class="dual-balance-row" id="heroDualBalance">
+            <div class="dual-bal-box">
+              <span class="dual-cur-tag">PKR</span>
+              <strong class="hero-amount-dual" id="heroBalancePKR">Rs 0</strong>
+            </div>
+            <div class="dual-bal-divider"></div>
+            <div class="dual-bal-box">
+              <span class="dual-cur-tag">AED</span>
+              <strong class="hero-amount-dual" id="heroBalanceAED">AED 0</strong>
+            </div>
+          </div>
+          <div class="hero-combined" id="heroCombinedRow">
+            <span data-i18n="combinedApprox">Combined Total</span>:
+            <strong id="heroCombinedPKR">Rs 0</strong>
+            <span class="hero-rate-hint" id="heroRateHint">(1 AED = 76 PKR)</span>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-meta-item">
+              <span data-i18n="netAfterUdhaar">Net (with Udhaar)</span>
+              <strong id="heroNetWorth">Rs 0 · AED 0</strong>
+            </div>
+            <div class="hero-meta-item">
+              <span data-i18n="todayExpense">Today's Expense</span>
+              <strong id="heroTodayExpense">Rs 0 · AED 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Due Payment Reminders Banner (Only shows when Credit Card / Payment is due soon or overdue) -->
+        <div id="homeDueAlerts" class="due-alerts-box hidden"></div>
+
+        <!-- 4 Premium Compact Summary Tiles -->
+        <div class="stats-grid">
+          <button class="stat-tile income" type="button" data-quick-filter="income">
+            <div class="stat-head">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+              </span>
+              <span class="stat-label" data-i18n="totalIncome">Total Income</span>
+            </div>
+            <strong class="stat-val" id="statIncome">Rs 0</strong>
+            <small class="stat-sub" id="statOutsourceSub">Outsource/Other: Rs 0</small>
+          </button>
+
+          <button class="stat-tile expense" type="button" data-quick-filter="expense">
+            <div class="stat-head">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </span>
+              <span class="stat-label" data-i18n="totalExpenses">Total Expenses</span>
+            </div>
+            <strong class="stat-val" id="statExpense">Rs 0</strong>
+            <small class="stat-sub" id="statExpenseCount">0 entries</small>
+          </button>
+
+          <button class="stat-tile receivable" type="button" data-goto-udhaar="receivable">
+            <div class="stat-head">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11l-5-5-5 5"/><path d="M12 6v12"/><path d="M5 20h14"/></svg>
+              </span>
+              <span class="stat-label" data-i18n="udhaarLena">Udhaar Lena</span>
+            </div>
+            <strong class="stat-val" id="statReceivable">Rs 0</strong>
+            <small class="stat-sub" data-i18n="toReceive">To Receive</small>
+          </button>
+
+          <button class="stat-tile payable" type="button" data-goto-udhaar="payable">
+            <div class="stat-head">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13l5 5 5-5"/><path d="M12 18V6"/><path d="M5 4h14"/></svg>
+              </span>
+              <span class="stat-label" data-i18n="udhaarDena">Udhaar Dena</span>
+            </div>
+            <strong class="stat-val" id="statPayable">Rs 0</strong>
+            <small class="stat-sub" data-i18n="toPay">To Pay</small>
+          </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <button class="qa-btn qa-income" type="button" data-open-tx="income">
+            <span>＋</span>
+            <span data-i18n="addIncome">Income</span>
+          </button>
+          <button class="qa-btn qa-outsource" type="button" data-open-tx="outsource">
+            <span>★</span>
+            <span data-i18n="addOutsource">Outsource</span>
+          </button>
+          <button class="qa-btn qa-expense" type="button" data-open-tx="expense">
+            <span>－</span>
+            <span data-i18n="addExpense">Expense</span>
+          </button>
+          <button class="qa-btn qa-udhaar" type="button" id="quickUdhaarBtn">
+            <span>⇄</span>
+            <span data-i18n="addUdhaar">Udhaar</span>
+          </button>
+        </div>
+
+        <!-- My Accounts & Cash (UAE AED + Pakistan PKR — Live Editable) -->
+        <div class="card accounts-card" id="homeAccountsCard">
+          <div class="section-head" style="margin-bottom:8px">
+            <h2>🏦 My Accounts (UAE &amp; PK)</h2>
+            <button id="addAccountBtn" class="mini-btn gold" type="button">＋ Add</button>
+          </div>
+          <div class="acc-cur-row" id="accCurTabs">
+            <button type="button" class="chip active" data-acur="ALL">All</button>
+            <button type="button" class="chip" data-acur="AED">🇦🇪 UAE (AED)</button>
+            <button type="button" class="chip" data-acur="PKR">🇵🇰 Pakistan (PKR)</button>
+          </div>
+          <div class="acc-totals-bar">
+            <span>🇦🇪 UAE: <strong id="accTotalAED" class="text-green">AED 0</strong></span>
+            <span>🇵🇰 PAK: <strong id="accTotalPKR" class="text-gold">Rs 0</strong></span>
+          </div>
+          <div id="homeAccountsList" class="acc-list"></div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="section-head">
+          <h2 data-i18n="recentActivity">Recent Activity</h2>
+          <button class="text-btn" type="button" id="viewAllLedgerBtn" data-i18n="viewAll">View All</button>
+        </div>
+        <div id="recentList" class="entry-list"></div>
+      </section>
+
+      <!-- LEDGER TAB -->
+      <section id="tab-ledger" class="tab-panel">
+        <div class="search-row">
+          <input id="ledgerSearch" type="search" class="input-field" placeholder="Search note or category..." data-i18n-placeholder="searchPlaceholder" />
+          <input id="ledgerMonth" type="month" class="input-field month-input" aria-label="Filter by month" />
+        </div>
+
+        <div class="chip-row" id="ledgerFilters">
+          <button class="chip active" type="button" data-filter="all" data-i18n="filterAll">All</button>
+          <button class="chip" type="button" data-filter="today" data-i18n="filterToday">Today</button>
+          <button class="chip" type="button" data-filter="income" data-i18n="filterIncome">Main Income</button>
+          <button class="chip" type="button" data-filter="outsource" data-i18n="filterOutsource">Outsource / Other</button>
+          <button class="chip" type="button" data-filter="expense" data-i18n="filterExpense">Expenses</button>
+        </div>
+
+        <div class="ledger-summary-bar">
+          <div>
+            <span data-i18n="inflow">In</span>
+            <strong class="text-green" id="ledgerInTotal">Rs 0</strong>
+          </div>
+          <div>
+            <span data-i18n="outflow">Out</span>
+            <strong class="text-red" id="ledgerOutTotal">Rs 0</strong>
+          </div>
+          <div>
+            <span data-i18n="net">Net</span>
+            <strong id="ledgerNetTotal">Rs 0</strong>
+          </div>
+        </div>
+
+        <div id="ledgerList" class="entry-list"></div>
+      </section>
+
+      <!-- UDHAAR TAB -->
+      <section id="tab-udhaar" class="tab-panel">
+        <div class="chip-row" id="udhaarCountryTabs" style="margin-bottom:10px">
+          <button class="chip active" type="button" data-ucur="ALL">🌐 All (UAE + PK)</button>
+          <button class="chip" type="button" data-ucur="AED">🇦🇪 UAE (AED)</button>
+          <button class="chip" type="button" data-ucur="PKR">🇵🇰 Pakistan (PKR)</button>
+        </div>
+
+        <div class="udhaar-banner">
+          <div class="udhaar-box lena">
+            <span data-i18n="udhaarLena">Udhaar Lena Hai</span>
+            <strong id="udhaarLenaTotal">Rs 0</strong>
+          </div>
+          <div class="udhaar-box dena">
+            <span data-i18n="udhaarDena">Udhaar Dena Hai</span>
+            <strong id="udhaarDenaTotal">Rs 0</strong>
+          </div>
+        </div>
+
+        <div class="udhaar-actions-row">
+          <button class="btn btn-green" type="button" data-open-udhaar="receivable" data-i18n="addLenaBtn">+ Lena Hai (Receivable)</button>
+          <button class="btn btn-amber" type="button" data-open-udhaar="payable" data-i18n="addDenaBtn">+ Dena Hai (Payable)</button>
+        </div>
+
+        <div class="search-row" style="margin-bottom:10px">
+          <input id="udhaarSearch" type="search" class="input-field" placeholder="Search person or note..." data-i18n-placeholder="searchUdhaarPlaceholder" />
+        </div>
+
+        <div class="chip-row" id="udhaarFilters">
+          <button class="chip active" type="button" data-ufilter="open" data-i18n="uFilterOpen">Pending</button>
+          <button class="chip" type="button" data-ufilter="due">🔔 Due Soon</button>
+          <button class="chip" type="button" data-ufilter="receivable" data-i18n="udhaarLena">Lena Hai</button>
+          <button class="chip" type="button" data-ufilter="payable" data-i18n="udhaarDena">Dena Hai</button>
+          <button class="chip" type="button" data-ufilter="settled" data-i18n="uFilterSettled">Settled</button>
+        </div>
+
+        <div id="udhaarList" class="entry-list"></div>
+      </section>
+
+      <!-- KHATAS / PROJECTS SHEET TAB -->
+      <section id="tab-khatas" class="tab-panel">
+        <!-- List View -->
+        <div id="khataListView">
+          <div class="section-head" style="margin-bottom:12px">
+            <h2 data-i18n="khatasTitle">Separate Khatas & Sheets</h2>
+            <button id="newKhataBtn" class="btn btn-gold" type="button" style="padding:7px 12px;font-size:12px" data-i18n="newKhata">+ New Khata</button>
+          </div>
+          <div id="khataCardsList" class="entry-list"></div>
+        </div>
+
+        <!-- Single Khata Sheet View -->
+        <div id="khataDetailView" class="hidden">
+          <div class="khata-detail-bar">
+            <button id="backToKhatasBtn" class="mini-btn" type="button" style="padding:7px 12px;font-size:12px">← Back</button>
+            <strong id="khataDetailTitle" style="font-size:15px;flex:1;text-align:center">Car S91363</strong>
+            <button id="delKhataBtn" class="mini-btn danger" type="button" style="padding:7px 10px">🗑</button>
+          </div>
+
+          <div class="khata-metrics" style="margin-bottom:12px">
+            <div>
+              <span data-i18n="kKamaya">Kamaya (+)</span>
+              <strong class="text-green" id="kdIn">AED 0</strong>
+            </div>
+            <div>
+              <span data-i18n="kLaga">Laga (-)</span>
+              <strong class="text-red" id="kdOut">AED 0</strong>
+            </div>
+            <div>
+              <span data-i18n="kBacha">Bacha (Net)</span>
+              <strong id="kdNet">AED 0</strong>
+            </div>
+          </div>
+
+          <div class="udhaar-actions-row">
+            <button id="kdAddInBtn" class="btn btn-green" type="button" data-i18n="addKamaya">+ Kamaya (In)</button>
+            <button id="kdAddOutBtn" class="btn btn-amber" type="button" data-i18n="addLaga">- Laga (Out)</button>
+          </div>
+
+          <div class="setting-buttons" style="margin-top:0;margin-bottom:10px">
+            <button id="kdShareBtn" class="btn btn-primary" type="button" data-i18n="shareSheet">📤 Share Sheet</button>
+            <button id="kdExportCsvBtn" class="btn btn-outline" type="button" data-i18n="exportThisCsv">📄 Export CSV</button>
+          </div>
+
+          <div class="sheet-table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th data-i18n="date">Date</th>
+                  <th data-i18n="itemRemarks">Item / Remarks</th>
+                  <th>+ In</th>
+                  <th>- Out</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="khataTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS & SETTINGS TAB -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="card">
+          <h2 data-i18n="cloudSyncTitle">Cloud Account & Sync</h2>
+          <div class="cloud-status-box">
+            <div>
+              <strong id="cloudStatusUser">Offline Mode (Local)</strong>
+              <div class="muted-text" style="margin:2px 0 0" id="cloudStatusSub">Sign in to sync across 2–3 phones</div>
+            </div>
+            <span id="cloudStatusBadge" class="cloud-badge">Local</span>
+          </div>
+          <button id="openAccountFromSettings" class="btn btn-gold btn-full" type="button" style="margin-top:0">👤 Login / Multi-Phone Sync</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="exportDriveTitle">Excel / Google Sheet Backup</h2>
+          <div class="setting-buttons" style="margin-top:0">
+            <button id="exportCsvBtn" class="btn btn-primary" type="button" style="grid-column:1 / -1" data-i18n="exportCsv">📊 Backup Full Sheet (Excel / Drive)</button>
+            <label class="btn btn-gold file-label">
+              <span data-i18n="importCsv">📥 Import Sheet (CSV)</span>
+              <input id="importCsvInput" type="file" accept=".csv,text/csv,text/plain,*/*" hidden />
+            </label>
+            <button id="downloadSampleCsvBtn" class="btn btn-outline" type="button" data-i18n="sampleCsv">📄 Sample Format</button>
+            <button id="backupDriveBtn" class="btn btn-outline" type="button" data-i18n="backupDrive">☁️ JSON Backup</button>
+            <label class="btn btn-outline file-label">
+              <span data-i18n="restoreJson">♻️ Restore JSON</span>
+              <input id="restoreJsonInput" type="file" accept="application/json,*/*" hidden />
+            </label>
+          </div>
+          <p class="muted-text" style="margin-top:10px;margin-bottom:0;font-size:11px">
+            <strong>Tip:</strong> Full Sheet CSV opens directly in Excel &amp; Google Sheets, and can be re-imported anytime!
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="section-head" style="margin-bottom:10px">
+            <h2 data-i18n="editHistoryTitle">🕒 Edit History</h2>
+            <button id="clearHistoryLogBtn" class="text-btn" type="button" data-i18n="clearLog">Clear</button>
+          </div>
+          <div id="auditLogList" class="entry-list"></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="incomeSources">Income Breakdown</h2>
+          <div id="incomeBreakdown" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="expenseBreakdown">Expense by Category</h2>
+          <div id="expenseBreakdown" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head" style="margin-bottom:10px">
+            <h2 data-i18n="liveRatesTitle">💱 Live Currency Rates (PKR)</h2>
+            <button id="refreshRatesBtn" class="text-btn" type="button">🔄 Refresh</button>
+          </div>
+          <div id="liveRatesGrid" class="rates-grid">
+            <div class="rate-pill"><span>🇦🇪 1 AED</span><strong id="rateAED">76.50 PKR</strong></div>
+            <div class="rate-pill"><span>🇺🇸 1 USD</span><strong id="rateUSD">-- PKR</strong></div>
+            <div class="rate-pill"><span>🇸🇦 1 SAR</span><strong id="rateSAR">-- PKR</strong></div>
+            <div class="rate-pill"><span>🇬🇧 1 GBP</span><strong id="rateGBP">-- PKR</strong></div>
+          </div>
+          <p id="ratesUpdatedText" class="muted-text" style="margin:8px 0 0;font-size:11px">Tap Refresh to fetch latest live rates</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="settings">Settings</h2>
+
+          <div class="setting-row">
+            <label for="currencySelect" data-i18n="defaultCurrency">Default Entry Currency</label>
+            <select id="currencySelect" class="input-field compact-select">
+              <option value="PKR">PKR (Rs)</option>
+              <option value="AED">AED (د.إ)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label for="exchangeRateInput" data-i18n="exchangeRate">1 AED in PKR</label>
+            <input id="exchangeRateInput" type="number" step="0.1" min="1" class="input-field compact-select" value="76.5" />
+          </div>
+
+          <button id="clearDataBtn" class="btn btn-danger-outline btn-full" type="button" data-i18n="clearAllData">Clear All Data</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button (Hidden on Home & Reports so it never overlaps buttons) -->
+    <button id="fabBtn" class="fab hidden" type="button" aria-label="Add Entry">＋</button>
+
+    <!-- Vibrant Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button class="nav-item active" type="button" data-tab="home">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label" data-i18n="navHome">Home</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="ledger">
+        <span class="nav-icon">📒</span>
+        <span class="nav-label" data-i18n="navLedger">Ledger</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="udhaar">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label" data-i18n="navUdhaar">Udhaar</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="khatas">
+        <span class="nav-icon">📂</span>
+        <span class="nav-label" data-i18n="navKhatas">Khatas</span>
+      </button>
+      <button class="nav-item" type="button" data-tab="reports">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label" data-i18n="navReports">Reports</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Transaction Modal (Bottom Sheet) -->
+  <div id="txModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 id="txModalTitle" data-i18n="addTransaction">Add Transaction</h3>
+        <button class="close-btn" type="button" data-close-modal="txModal">✕</button>
+      </div>
+
+      <form id="txForm">
+        <input type="hidden" id="txId" />
+
+        <div class="segmented" id="txTypeSegment">
+          <button type="button" class="seg-btn active" data-tx-type="expense" data-i18n="typeExpense">Expense</button>
+          <button type="button" class="seg-btn" data-tx-type="income" data-i18n="typeIncome">Income</button>
+          <button type="button" class="seg-btn" data-tx-type="outsource" data-i18n="typeOutsource">Outsource / Other</button>
+        </div>
+
+        <div class="form-group">
+          <label for="txAmount" data-i18n="amount">Amount</label>
+          <div class="amount-currency-row">
+            <div class="currency-toggle" id="txCurrencyToggle">
+              <button type="button" class="cur-btn active" data-tx-cur="PKR">PKR</button>
+              <button type="button" class="cur-btn" data-tx-cur="AED">AED</button>
+            </div>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required class="input-field amount-input" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txCategory" data-i18n="category">Category</label>
+          <select id="txCategory" class="input-field" required></select>
+        </div>
+
+        <div class="form-group">
+          <label for="txDate" data-i18n="date">Date</label>
+          <input id="txDate" type="date" class="input-field" required />
+        </div>
+
+        <div class="form-group">
+          <label for="txNote" data-i18n="note">Note / Details</label>
+          <input id="txNote" type="text" class="input-field" placeholder="e.g. Lunch, Freelance project..." data-i18n-placeholder="notePlaceholder" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="save">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Udhaar Modal -->
+  <div id="udhaarModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 id="udhaarModalTitle" data-i18n="addUdhaarEntry">Add Udhaar</h3>
+        <button class="close-btn" type="button" data-close-modal="udhaarModal">✕</button>
+      </div>
+
+      <form id="udhaarForm">
+        <input type="hidden" id="udhaarId" />
+
+        <div class="segmented" id="udhaarTypeSegment">
+          <button type="button" class="seg-btn active" data-udhaar-type="receivable" data-i18n="udhaarLena">Lena Hai (Receivable)</button>
+          <button type="button" class="seg-btn" data-udhaar-type="payable" data-i18n="udhaarDena">Dena Hai (Payable)</button>
+        </div>
+
+        <div class="form-group">
+          <label for="udhaarPerson" data-i18n="personName">Person Name</label>
+          <input id="udhaarPerson" type="text" class="input-field" required placeholder="e.g. Ali, Bilal..." data-i18n-placeholder="personPlaceholder" />
+        </div>
+
+        <div class="form-group">
+          <label for="udhaarAmount" data-i18n="amount">Amount</label>
+          <div class="amount-currency-row">
+            <div class="currency-toggle" id="udhaarCurrencyToggle">
+              <button type="button" class="cur-btn active" data-udhaar-cur="PKR">PKR</button>
+              <button type="button" class="cur-btn" data-udhaar-cur="AED">AED</button>
+            </div>
+            <input id="udhaarAmount" type="number" step="0.01" min="0.01" required class="input-field amount-input" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="udhaarDate" data-i18n="date">Date</label>
+            <input id="udhaarDate" type="date" class="input-field" required />
+          </div>
+          <div class="form-group">
+            <label for="udhaarDueDate">⏰ Last / Due Date</label>
+            <input id="udhaarDueDate" type="date" class="input-field" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="udhaarRemindDays">🔔 Notify Before Due Date</label>
+          <select id="udhaarRemindDays" class="input-field">
+            <option value="3" selected>3 Days Before</option>
+            <option value="1">1 Day Before</option>
+            <option value="2">2 Days Before</option>
+            <option value="5">5 Days Before</option>
+            <option value="7">7 Days Before</option>
+            <option value="0">On Due Date</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="udhaarNote">Remarks (Clear Details)</label>
+          <input id="udhaarNote" type="text" class="input-field" placeholder="e.g. NBD CC Payment, Loan, Air Ticket..." />
+        </div>
+
+        <label class="checkbox-row" id="udhaarAffectCashRow">
+          <input type="checkbox" id="udhaarAffectCash" />
+          <span data-i18n="affectCashOnCreate">Also record in cash balance now</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="save">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add More to Existing Udhaar Modal -->
+  <div id="addMoreModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 data-i18n="addMoreUdhaarTitle">➕ Add More Udhaar</h3>
+        <button class="close-btn" type="button" data-close-modal="addMoreModal">✕</button>
+      </div>
+      <form id="addMoreForm">
+        <input type="hidden" id="addMoreUdhaarId" />
+        <p id="addMoreSummary" class="muted-text"></p>
+        <div class="form-group">
+          <label for="addMoreAmount" data-i18n="extraAmount">Extra Amount to Add</label>
+          <input id="addMoreAmount" type="number" step="0.01" min="0.01" required class="input-field amount-input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label for="addMoreNote" data-i18n="note">Note (Optional)</label>
+          <input id="addMoreNote" type="text" class="input-field" placeholder="e.g. Evening cash, extra loan..." />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="addMoreAffectCash" />
+          <span data-i18n="affectCashOnCreate">Also record in cash balance now</span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="save">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Partial Payment Modal -->
+  <div id="settleModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 id="settleModalTitle" data-i18n="recordPayment">Record Payment</h3>
+        <button class="close-btn" type="button" data-close-modal="settleModal">✕</button>
+      </div>
+
+      <form id="settleForm">
+        <input type="hidden" id="settleUdhaarId" />
+        <p id="settleSummary" class="muted-text"></p>
+
+        <div class="form-group">
+          <label for="settleAmount" data-i18n="amount">Amount</label>
+          <input id="settleAmount" type="number" step="0.01" min="0.01" required class="input-field amount-input" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="settleAffectCash" checked />
+          <span data-i18n="affectCashOnSettle">Update my cash balance automatically</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="confirmPayment">Confirm</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Account & Multi-Device Sync Modal -->
+  <div id="accountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3>☁️ Multi-Device Cloud Sync</h3>
+        <button class="close-btn" type="button" data-close-modal="accountModal">✕</button>
+      </div>
+
+      <div id="loggedOutView">
+        <p class="muted-text">Enter your Email, Username, or Phone Number + Password (6+ chars) to sync across 2–3 phones in real time.</p>
+
+        <div class="form-group">
+          <label for="authEmail">Email, Username, or Phone</label>
+          <input id="authEmail" type="text" class="input-field" placeholder="e.g. faizan@gmail.com or faizan" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="authPass">Password (min 6 characters)</label>
+          <input id="authPass" type="password" class="input-field" placeholder="••••••" autocomplete="current-password" />
+        </div>
+        <div class="setting-buttons">
+          <button id="emailLoginBtn" class="btn btn-primary" type="button">Sign In</button>
+          <button id="emailRegisterBtn" class="btn btn-gold" type="button">Create Account</button>
+        </div>
+      </div>
+
+      <div id="loggedInView" class="hidden">
+        <div class="cloud-status-box">
+          <div>
+            <strong id="signedInEmail">user@gmail.com</strong>
+            <div class="muted-text" style="margin:2px 0 0">Live multi-device sync active</div>
+          </div>
+          <span class="cloud-badge connected">Synced</span>
+        </div>
+        <div class="setting-buttons">
+          <button id="forceCloudSyncBtn" class="btn btn-primary" type="button">🔄 Sync Now</button>
+          <button id="logoutBtn" class="btn btn-danger-outline" type="button">Sign Out</button>
+        </div>
+      </div>
+
+      <details style="margin-top:14px">
+        <summary class="muted-text" style="cursor:pointer;font-weight:700">⚙️ Firebase Cloud Config (Free Multi-Phone Server)</summary>
+        <p class="muted-text" style="margin-top:6px">Paste your free Firebase Web App config JSON once to enable live Gmail & Email sync across unlimited phones:</p>
+        <textarea id="firebaseConfigInput" rows="4" class="input-field" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+        <button id="saveFirebaseConfigBtn" class="btn btn-outline btn-full" type="button">Save Firebase Config</button>
+      </details>
+    </div>
+  </div>
+
+  <!-- New Khata Modal -->
+  <div id="khataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 data-i18n="newKhataTitle">New Khata / Project Sheet</h3>
+        <button class="close-btn" type="button" data-close-modal="khataModal">✕</button>
+      </div>
+      <form id="khataForm">
+        <div class="form-group">
+          <label for="khataNameInput" data-i18n="khataName">Khata Name</label>
+          <input id="khataNameInput" type="text" class="input-field" required placeholder="e.g. Car S91363, Visa Hisab, Ali..." />
+        </div>
+        <div class="form-group">
+          <label for="khataIconSelect">Category Icon</label>
+          <select id="khataIconSelect" class="input-field">
+            <option value="🚗">🚗 Car / Vehicle</option>
+            <option value="🛂">🛂 Visa / Travel</option>
+            <option value="👤">👤 Person / Partner</option>
+            <option value="💼">💼 Business / Project</option>
+            <option value="🏠">🏠 Home / Property</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="khataCurSelect" data-i18n="currency">Currency</label>
+          <select id="khataCurSelect" class="input-field">
+            <option value="AED">AED (د.إ)</option>
+            <option value="PKR">PKR (Rs)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="save">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Khata Sheet Entry Modal -->
+  <div id="khataEntryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 id="khataEntryTitle">Add Sheet Entry</h3>
+        <button class="close-btn" type="button" data-close-modal="khataEntryModal">✕</button>
+      </div>
+      <form id="khataEntryForm">
+        <input type="hidden" id="keId" />
+        <div class="segmented" id="khataEntryTypeSeg">
+          <button type="button" class="seg-btn active" data-ke-type="in">+ Kamaya / Received</button>
+          <button type="button" class="seg-btn" data-ke-type="out">- Laga / Expense</button>
+        </div>
+        <div class="form-group">
+          <label for="keAmount" data-i18n="amount">Amount</label>
+          <input id="keAmount" type="number" step="0.01" min="0.01" required class="input-field amount-input" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label for="keDate" data-i18n="date">Date</label>
+          <input id="keDate" type="date" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="keNote" data-i18n="itemTitle">Item / Title</label>
+          <input id="keNote" type="text" class="input-field" required placeholder="e.g. Insurance 2026, Oct Rent, Oil Change..." />
+        </div>
+        <div class="form-group">
+          <label for="keRemarks" data-i18n="remarksLabel">Remarks (Optional)</label>
+          <input id="keRemarks" type="text" class="input-field" placeholder="e.g. Paid via ENBD, bill #, extra details..." />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="save">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Account Balance Modal (UAE & Pakistan) -->
+  <div id="accountBalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 id="accModalTitle">🏦 Update Account Balance</h3>
+        <button class="close-btn" type="button" data-close-modal="accountBalModal">✕</button>
+      </div>
+      <form id="accountBalForm">
+        <input type="hidden" id="accId" />
+        <div class="form-group">
+          <label for="accName">Account / Wallet Name</label>
+          <input id="accName" type="text" class="input-field" required placeholder="e.g. Faizan UBL, EI Account, Home..." />
+        </div>
+        <div class="form-group">
+          <label for="accBalance">Current Balance</label>
+          <div class="amount-currency-row">
+            <div class="currency-toggle" id="accCurrencyToggle">
+              <button type="button" class="cur-btn active" data-acc-cur="PKR">PKR</button>
+              <button type="button" class="cur-btn" data-acc-cur="AED">AED</button>
+            </div>
+            <input id="accBalance" type="number" step="0.01" required class="input-field amount-input" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="accDate">Updated Date</label>
+          <input id="accDate" type="date" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="accRemarks">Remarks</label>
+          <input id="accRemarks" type="text" class="input-field" placeholder="e.g. UBL Account (PKR), 40K in Home..." />
+        </div>
+        <div class="setting-buttons" style="margin-top:6px">
+          <button type="submit" class="btn btn-primary" style="grid-column:1 / -1">💾 Save Account</button>
+          <button id="delAccBtn" type="button" class="btn btn-danger-outline hidden" style="grid-column:1 / -1">🗑 Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Due Reminders Modal -->
+  <div id="remindersModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3>🔔 Payment Due Reminders</h3>
+        <button class="close-btn" type="button" data-close-modal="remindersModal">✕</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <span class="muted-text" style="margin:0;font-size:12px">Credit cards &amp; payments nearing Last Date</span>
+        <button id="enableNotifBtn" class="mini-btn gold" type="button">🔔 Enable Alerts</button>
+      </div>
+      <div id="remindersModalList" class="entry-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
