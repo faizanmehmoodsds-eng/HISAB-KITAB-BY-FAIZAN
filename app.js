@@ -299,18 +299,6 @@
     }
   };
 
-  let state = loadState();
-  let activeTab = 'home';
-  let tabHistory = [];
-  let activeKhataId = null;
-  let currentKhataEntryType = 'in';
-  let currencyView = 'ALL'; // 'ALL' | 'PKR' | 'AED'
-  let accCurFilter = 'ALL'; // 'ALL' | 'AED' | 'PKR'
-  let udhaarCountryCur = 'ALL'; // 'ALL' | 'AED' | 'PKR'
-  let currentAccCurrency = 'PKR';
-  let ledgerFilter = 'all';
-  let udhaarFilter = 'open';
-
   const DEFAULT_ACCOUNTS = [
     { id: 'acc_ei', name: 'EI Account', currency: 'AED', balance: 25901, date: '2027-01-01', remarks: 'My Payment in account' },
     { id: 'acc_nbd', name: 'NBD Account', currency: 'AED', balance: 21994, date: '2027-01-01', remarks: 'ENBD Account' },
@@ -322,6 +310,18 @@
     { id: 'acc_wal_pk', name: 'Wallet (PKR)', currency: 'PKR', balance: 0, date: '2027-01-01', remarks: 'Wallet (PKR)' },
     { id: 'acc_home_pk', name: 'Home (PKR)', currency: 'PKR', balance: 50000, date: '2027-01-01', remarks: 'Home (PKR)' }
   ];
+
+  let state = loadState();
+  let activeTab = 'home';
+  let tabHistory = [];
+  let activeKhataId = null;
+  let currentKhataEntryType = 'in';
+  let currencyView = 'ALL'; // 'ALL' | 'PKR' | 'AED'
+  let accCurFilter = 'ALL'; // 'ALL' | 'AED' | 'PKR'
+  let udhaarCountryCur = 'ALL'; // 'ALL' | 'AED' | 'PKR'
+  let currentAccCurrency = 'PKR';
+  let ledgerFilter = 'all';
+  let udhaarFilter = 'open';
   let currentTxType = 'expense';
   let currentTxCurrency = state.settings.currency || 'PKR';
   let currentUdhaarType = 'receivable';
